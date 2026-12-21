@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- GitHub Pages can't send headers, so the policy is here. scripts/serve_player.py serves a
+     copy with the local API's origin in place of *.supabase.co; this file is never edited for it. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https://*.supabase.co https://*.b-cdn.net; media-src blob: https://*.b-cdn.net; connect-src https://*.supabase.co https://*.b-cdn.net; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#17110D">
+<title>Bameow Club</title>
+<meta name="description" content="Bam the cat and Biscuit the dog, and their very small dramas.">
+<meta property="og:title" content="Bameow Club">
+<meta property="og:description" content="A video for you. Bam the cat and Biscuit the dog, and their very small dramas.">
+<meta property="og:image" content="https://bameow.github.io/cast.png">
+<link rel="icon" href="../avatar.png">
+<link rel="stylesheet" href="player.css">
+<script type="module" src="player.js"></script>
+</head>
+<body>
+<main id="app">
+  <video id="video" playsinline muted preload="auto"></video>
+
+  <header class="top">
+    <a class="brand" id="brand" href="https://bameow.github.io/">Bameow Club</a>
+  </header>
+
+  <button id="sound" class="pill" type="button" hidden>Tap for sound</button>
+  <button id="play" class="big-play" type="button" aria-label="Play" hidden></button>
+  <p id="loading" class="loading" role="status">Loading…</p>
+
+  <section id="info" class="info" hidden>
+    <h1 id="title"></h1>
+    <p class="creator"><img id="creator-photo" class="creator-photo" alt="" width="32" height="32" hidden><span id="creator-name"></span> <span id="creator-handle" class="handle"></span></p>
+    <p id="ai" class="badge" hidden>Made with AI</p>
+  </section>
+
+  <section id="end" class="panel" hidden>
+    <p class="panel-title">Want more like this?</p>
+    <a class="button primary get-app" href="https://bameow.github.io/">Get the app</a>
+    <button id="send-back" class="button" type="button">Send one back</button>
+    <button id="again" class="button ghost" type="button">Watch again</button>
+    <p id="copied" class="note" role="status" hidden></p>
+  </section>
+
+  <section id="unavailable" class="panel" hidden>
+    <p class="panel-title">This video isn't available</p>
+    <p class="panel-text">It may have been taken down, or the link isn't complete.</p>
+    <a class="button primary get-app" href="https://bameow.github.io/">Get the app</a>
+  </section>
+
+  <section id="broken" class="panel" hidden>
+    <p class="panel-title">This video won't play right now.</p>
+    <button id="try-again" class="button primary" type="button">Try again</button>
+  </section>
+</main>
+</body>
+</html>
