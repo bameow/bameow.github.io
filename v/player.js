@@ -251,7 +251,7 @@ async function start() {
   }
 }
 
-for (const a of document.querySelectorAll(".get-app")) a.href = appLink(config, navigator.userAgent);
+for (const a of document.querySelectorAll(".get-app")) a.href = appLink(config, navigator.userAgent, navigator.maxTouchPoints);
 $("brand").href = config.homeUrl;
 
 video.addEventListener("playing", () => { $("loading").hidden = true; $("play").hidden = true; });

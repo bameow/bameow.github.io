@@ -7,7 +7,9 @@ export default {
   supabaseUrl: "https://qpjvzccnmshipudqekru.supabase.co",
   publishableKey: "sb_publishable_UMnbFddr31-GWxGB6V75ZQ_1KzPjQ4L",
   homeUrl: "https://bameow.github.io/",
-  // The store links are off until the app is in the stores; "Get the app" goes home.
+  // The store links are off until the app is in the stores; "Get the app" goes home. Once
+  // the App Store page answers (runbook, "Get the app"), set appStoreUrl to
+  // "https://apps.apple.com/app/id6846309907".
   appStoreUrl: "",
   playStoreUrl: "",
 };

@@ -30,9 +30,11 @@ export function retryable(load) {
   }));
 }
 
-/** Where "Get the app" goes: the phone's store once its link is set, else the home page. */
-export function appLink(config, userAgent) {
-  if (/iPhone|iPad|iPod/.test(userAgent) && config.appStoreUrl) return config.appStoreUrl;
+/** Where "Get the app" goes: the phone's store once its link is set, else the home page.
+ *  Safari on an iPad says it's a Mac; only the iPad has touch. */
+export function appLink(config, userAgent, touchPoints = 0) {
+  const apple = /iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && touchPoints > 1);
+  if (apple && config.appStoreUrl) return config.appStoreUrl;
   if (/Android/.test(userAgent) && config.playStoreUrl) return config.playStoreUrl;
   return config.homeUrl;
 }
