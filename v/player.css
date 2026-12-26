@@ -1,12 +1,12 @@
 /* The web player: the app's colours (apps/mobile/src/constants/brand.ts) on its warm dark
    theme, one video filling the screen. */
 :root {
-  --coral: #FF7A59; --sun: #FFC94D; --cream: #FFF4E8; --night: #17110D;
-  --card: #2A201A; --line: #3D3029; --muted: #B9A99B;
+  --coral: #FF7A59; --sun: #FFC94D; --cream: #FFF4E8; --night: #1A120D;
+  --card: #2C1F18; --line: #4A382C; --muted: #C7B3A2;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--night); color: var(--cream); }
-body { font: 17px/1.4 "Avenir Next", -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+body { font: 17px/1.4 ui-rounded, "SF Pro Rounded", "Avenir Next", -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
 
 main { position: fixed; inset: 0; overflow: hidden; }
@@ -17,7 +17,8 @@ video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: con
   padding: calc(env(safe-area-inset-top) + 12px) 16px 24px;
   background: linear-gradient(rgba(0, 0, 0, .45), transparent);
 }
-.brand { color: var(--cream); font-weight: 800; text-decoration: none; letter-spacing: -.2px; }
+.brand { display: inline-block; }
+.brand img { display: block; width: 148px; height: auto; }
 
 .info {
   position: absolute; left: 0; right: 0; bottom: 0;
@@ -38,7 +39,7 @@ video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: con
 .pill {
   position: absolute; top: calc(env(safe-area-inset-top) + 10px); right: 12px;
   padding: 8px 14px; border: 0; border-radius: 999px; font: inherit; font-size: 15px; font-weight: 700;
-  background: rgba(23, 17, 13, .75); color: var(--cream);
+  background: var(--sun); color: var(--night);
 }
 .big-play {
   position: absolute; top: 50%; left: 50%; width: 84px; height: 84px; margin: -42px 0 0 -42px;
@@ -46,14 +47,14 @@ video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: con
 }
 .big-play::after {  /* a play triangle */
   content: ""; position: absolute; top: 50%; left: 50%; margin: -16px 0 0 -9px;
-  border-style: solid; border-width: 16px 0 16px 28px; border-color: transparent transparent transparent #fff;
+  border-style: solid; border-width: 16px 0 16px 28px; border-color: transparent transparent transparent var(--night);
 }
 .loading { position: absolute; top: 50%; width: 100%; margin: -12px 0 0; text-align: center; color: var(--muted); }
 
 .panel {
   position: absolute; left: 16px; right: 16px; top: 50%; transform: translateY(-50%);
   max-width: 360px; margin: 0 auto; padding: 24px 20px;
-  border-radius: 20px; background: rgba(42, 32, 26, .94); border: 1px solid var(--line);
+  border-radius: 26px; background: radial-gradient(120% 90% at 50% 0, #5A3420, rgba(44, 31, 24, .96) 70%); border: 1px solid var(--line);
   display: flex; flex-direction: column; gap: 12px; text-align: center;
 }
 .panel-title { margin: 0 0 4px; font-size: 20px; font-weight: 800; }
@@ -63,6 +64,6 @@ video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: con
   font: inherit; font-weight: 700; text-decoration: none; text-align: center;
   background: var(--card); color: var(--cream); cursor: pointer;
 }
-.button.primary { background: var(--coral); border-color: var(--coral); color: #fff; }
+.button.primary { background: var(--coral); border-color: var(--coral); color: var(--night); font-weight: 800; }
 .button.ghost { background: transparent; }
 .note { margin: 0; color: var(--muted); font-size: 15px; overflow-wrap: anywhere; }
