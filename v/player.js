@@ -251,7 +251,11 @@ async function start() {
   }
 }
 
-for (const a of document.querySelectorAll(".get-app")) a.href = appLink(config, navigator.userAgent, navigator.maxTouchPoints);
+const app = appLink(config, navigator.userAgent, navigator.maxTouchPoints);
+for (const a of document.querySelectorAll(".get-app")) a.href = app;
+// Only where this phone has the app to get. Not by its id: just after a publish this script can meet
+// the page from before, which has none.
+for (const a of document.querySelectorAll(".more")) a.hidden = app === config.homeUrl;
 $("brand").href = config.homeUrl;
 
 video.addEventListener("playing", () => { $("loading").hidden = true; $("play").hidden = true; });
