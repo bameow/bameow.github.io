@@ -20,6 +20,12 @@ export function thumbnailUrl(playlistUrl) {
   return /\/playlist\.m3u8$/.test(playlistUrl) ? playlistUrl.replace(/playlist\.m3u8$/, "thumbnail.jpg") : null;
 }
 
+/** A search engine or a test reading the page, by what it calls itself. It isn't somebody watching, so
+ *  it isn't counted as an open (R8): one that runs scripts would open every clip our list links to. */
+export function isCrawler(userAgent) {
+  return /bot\/|crawler|spider|slurp|headless|inspectiontool|\+https?:/i.test(userAgent);  // not "bot" alone: Cubot makes phones
+}
+
 /** A loader that keeps what it loaded but not a failure: the next call tries again (a
  *  download that failed on a bad connection may work on Try again). */
 export function retryable(load) {

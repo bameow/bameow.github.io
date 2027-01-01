@@ -10,8 +10,8 @@
 // Each video is a turn. An answer that comes back after the page has moved on is dropped.
 import config from "./config.js";
 import { CHECK_EVERY_MS, Freshness } from "./freshness.js";
-import { appLink, retryable, shareLink, thumbnailUrl } from "./link.js";
-import { firstCode, nextPick, START } from "./picks.js";
+import { appLink, isCrawler, retryable, shareLink, thumbnailUrl } from "./link.js";
+import { clipOf, firstCode, nextPick, START } from "./picks.js";
 import { lapsesAt, Recovery } from "./recovery.js";
 
 const $ = (id) => document.getElementById(id);
@@ -21,7 +21,8 @@ const nativeHls = video.canPlayType("application/vnd.apple.mpegurl") !== "";
 let turn = 0;           // which video the page is on, counted from 1
 let code = null;        // its share code
 let picked = false;     // it's ours to choose: if it's gone, play the next one instead
-const seen = new Set(); // the codes this page has shown
+const crawler = isCrawler(navigator.userAgent);
+const seen = new Set(); // the clips this page has shown, by our picks' codes
 let recovery = new Recovery();
 let gen = 0;            // the URL attached to the video, as recovery.js numbers them
 let currentUrl = null;  // that URL
@@ -257,7 +258,7 @@ function open(newCode, ours = false) {
   turn += 1;
   code = newCode;
   picked = ours;
-  if (code) seen.add(code);
+  if (code) seen.add(clipOf(code));
   clear();
   recovery = new Recovery();
   gen = 0;
@@ -302,7 +303,7 @@ async function start() {
   if (!nativeHls) loadHls().catch(() => undefined);  // while the URL is asked for; attach says if it failed
   try {
     const asked = Date.now();  // the answer is news as of when it was asked for, not when it came
-    const answer = await ask(!opened);  // Try again after a failed start doesn't count twice
+    const answer = await ask(!opened && !crawler);  // Try again after a failed start doesn't count twice
     if (myTurn !== turn) return;
     opened = true;
     $("title").textContent = answer.title;
