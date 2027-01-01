@@ -5,7 +5,8 @@
 // playback_url's answer confirms it as of the answer; profile_check every 4 minutes while
 // the page is visible, and at once when it becomes visible, confirms or drops it. A check
 // that fails confirms nothing, so the photo runs out: it fails closed. Older news never
-// overwrites newer.
+// overwrites newer, but news from more than 5 minutes ahead is from before the viewer's clock was
+// put right: it confirms nothing.
 
 export const SHOWN_FOR_MS = 5 * 60_000;
 export const CHECK_EVERY_MS = 4 * 60_000;
@@ -17,7 +18,8 @@ export class Freshness {
   }
 
   #news(id, at, shown) {
-    if (at < (this.newest.get(id) ?? -Infinity)) return;
+    const ahead = (this.newest.get(id) ?? -Infinity) - at;
+    if (ahead > 0 && ahead < SHOWN_FOR_MS) return;
     this.newest.set(id, at);
     if (shown) this.confirmed.set(id, at);
     else this.confirmed.delete(id);
@@ -36,7 +38,7 @@ export class Freshness {
 
   shown(id, now) {
     const at = this.confirmed.get(id);
-    return at !== undefined && now - at < SHOWN_FOR_MS;
+    return at !== undefined && Math.abs(now - at) < SHOWN_FOR_MS;
   }
 
   /** When this id runs out, or null if it isn't shown. */

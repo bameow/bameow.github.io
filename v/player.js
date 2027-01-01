@@ -4,17 +4,25 @@
 // hls.js. recovery.js decides when to ask for a fresh URL (R14); this file only connects it
 // to the page. No cookies, no storage, no analytics, and every text people chose goes in
 // with textContent.
+//
+// When a video ends, or before, Next plays one of our own picks (picks.js) in the same <video>:
+// a browser that let this one play with sound goes on doing so, and a new page would start muted.
+// Each video is a turn. An answer that comes back after the page has moved on is dropped.
 import config from "./config.js";
 import { CHECK_EVERY_MS, Freshness } from "./freshness.js";
-import { appLink, parseCode, retryable, shareLink, thumbnailUrl } from "./link.js";
-import { Recovery } from "./recovery.js";
+import { appLink, retryable, shareLink, thumbnailUrl } from "./link.js";
+import { firstCode, nextPick, START } from "./picks.js";
+import { lapsesAt, Recovery } from "./recovery.js";
 
 const $ = (id) => document.getElementById(id);
 const video = $("video");
-const code = parseCode(location.search);
-const recovery = new Recovery();
 const nativeHls = video.canPlayType("application/vnd.apple.mpegurl") !== "";
 
+let turn = 0;           // which video the page is on, counted from 1
+let code = null;        // its share code
+let picked = false;     // it's ours to choose: if it's gone, play the next one instead
+const seen = new Set(); // the codes this page has shown
+let recovery = new Recovery();
 let gen = 0;            // the URL attached to the video, as recovery.js numbers them
 let currentUrl = null;  // that URL
 let nativeSrc = null;   // that URL, when the browser plays it natively
@@ -63,13 +71,16 @@ const loadHls = retryable(() => new Promise((resolve, reject) => {
   document.head.append(script);
 }));
 
-/** Put a URL on the video, at `position`, keeping muted; playing again if `resume`. */
-async function attach(answer, position, resume) {
+/** Put a URL, asked for at `asked`, on the video, at `position`, keeping muted; playing again if
+ *  `resume`. */
+async function attach(answer, asked, position, resume) {
+  const myTurn = turn;
   const Hls = nativeHls ? null : await loadHls();
+  if (myTurn !== turn) return;
   const muted = video.muted;
   hls?.destroy();
   hls = null;
-  const mine = (gen = recovery.begin(Date.parse(answer.expires_at), Date.now(), position));
+  const mine = (gen = recovery.begin(lapsesAt(asked), Date.now(), position));
   currentUrl = answer.url;
   if (Hls) {
     hls = new Hls({ enableWorker: false, startPosition: position > 0 ? position : -1 });
@@ -82,7 +93,9 @@ async function attach(answer, position, resume) {
     nativeSrc = answer.url;
     video.src = answer.url;
     if (position > 0) {
-      video.addEventListener("loadedmetadata", () => { video.currentTime = position; }, { once: true });
+      video.addEventListener("loadedmetadata", () => {
+        if (myTurn === turn) video.currentTime = position;
+      }, { once: true });
     }
   }
   video.muted = muted;
@@ -90,9 +103,15 @@ async function attach(answer, position, resume) {
 }
 
 function play() {
+  const myTurn = turn;
   video.play().then(
     () => { $("play").hidden = true; },
-    () => {  // autoplay refused (Low Power Mode, say): a tap starts it; not once it has given up
+    (e) => {  // autoplay refused (Low Power Mode, say): a tap starts it; not once it has given up
+      if (myTurn !== turn) return;
+      if (e.name === "NotAllowedError" && !video.muted) {  // only the sound is refused: silent beats stopped
+        video.muted = true;
+        return play();
+      }
       if ($("broken").hidden && $("unavailable").hidden) $("play").hidden = false;
     },
   );
@@ -108,6 +127,7 @@ function act(action) {
 
 /** A stall: has the URL died, or is the network slow? One HEAD to the CDN, as the app does. */
 async function check(checkedGen, checkedUrl) {
+  const myTurn = turn;
   let dead = false;
   try {
     const res = await fetch(checkedUrl, { method: "HEAD", credentials: "omit", cache: "no-store" });
@@ -115,22 +135,26 @@ async function check(checkedGen, checkedUrl) {
   } catch {
     dead = false;  // no answer: a fresh URL wouldn't help that
   }
-  act(recovery.checked(checkedGen, dead, Date.now()));
+  if (myTurn === turn) act(recovery.checked(checkedGen, dead, Date.now()));
 }
 
 async function refresh() {
   if (asking) return;  // whichever URL arrives first serves both
   asking = true;
+  const myTurn = turn;
   try {
+    const asked = Date.now();
     const answer = await ask(false);
+    if (myTurn !== turn) return;
     const resume = playWhenFresh || (started && !video.paused && !video.ended);
     playWhenFresh = false;
-    await attach(answer, recovery.resumeAt(), resume);  // not currentTime: a failed swap left it at 0
+    await attach(answer, asked, recovery.resumeAt(), resume);  // not currentTime: a failed swap left it at 0
   } catch (e) {
+    if (myTurn !== turn) return;
     if (e instanceof NotAvailable) unavailable();
     else act(recovery.askFailed(Date.now()));
   } finally {
-    asking = false;
+    if (myTurn === turn) asking = false;
   }
 }
 
@@ -149,13 +173,18 @@ function show(panel) {
   for (const id of ["end", "unavailable", "broken"]) $(id).hidden = id !== panel;
 }
 
-function unavailable() {
+/** Take the video off the page. */
+function clear() {
   hls?.destroy();
   hls = null;
   started = false;
   video.removeAttribute("src");
   video.removeAttribute("poster");
   video.load();
+}
+
+function unavailable() {
+  clear();
   $("loading").hidden = true;
   $("info").hidden = true;
   $("sound").hidden = true;
@@ -223,13 +252,58 @@ document.addEventListener("visibilitychange", () => {
 });
 $("creator-photo").addEventListener("error", () => { $("creator-photo").hidden = true; });
 
+/** Show a video: a turn of its own, with nothing left over from the last one. */
+function open(newCode, ours = false) {
+  turn += 1;
+  code = newCode;
+  picked = ours;
+  if (code) seen.add(code);
+  clear();
+  recovery = new Recovery();
+  gen = 0;
+  currentUrl = null;
+  nativeSrc = null;
+  opened = false;
+  asking = false;
+  playWhenFresh = false;
+  photoId = null;
+  drawPhoto();
+  $("info").hidden = true;
+  $("play").hidden = true;
+  $("copied").hidden = true;
+  $("sound").hidden = !video.muted;
+  const more = nextPick(seen) !== null;
+  for (const b of document.querySelectorAll(".next")) b.hidden = !more;
+  // Just after a publish this script can meet the page from before, which has no title there.
+  const ending = $("end-title");
+  if (ending) ending.textContent = more ? "Another one?" : "That's all we picked. There are more in the app.";
+  start();
+}
+
+/** The next of our picks, under an address of its own, so Back and Send mean the one on screen.
+ *  `instead`: of one that turned out to be gone, which then leaves no step behind. */
+function next(instead = false) {
+  const pick = nextPick(seen);
+  if (pick === null) return instead ? unavailable() : undefined;
+  history[instead ? "replaceState" : "pushState"](null, "", `?id=${pick}`);
+  open(pick, true);
+}
+
+/** What the address asks for: the link's video, or our opener where it names none. */
+function openAddress() {
+  open(firstCode(location.search, START), !new URLSearchParams(location.search).has("id"));
+}
+
 async function start() {
+  const myTurn = turn;
   show(null);
   $("loading").hidden = false;
   if (!code || !config.supabaseUrl) return unavailable();
+  if (!nativeHls) loadHls().catch(() => undefined);  // while the URL is asked for; attach says if it failed
   try {
     const asked = Date.now();  // the answer is news as of when it was asked for, not when it came
     const answer = await ask(!opened);  // Try again after a failed start doesn't count twice
+    if (myTurn !== turn) return;
     opened = true;
     $("title").textContent = answer.title;
     $("creator-name").textContent = answer.creator_name;
@@ -242,10 +316,11 @@ async function start() {
     $("ai").hidden = !answer.ai_made;
     $("info").hidden = false;
     video.poster = thumbnailUrl(answer.url) ?? "";
-    await attach(answer, 0, true);
-    started = true;
+    await attach(answer, asked, 0, true);
+    if (myTurn === turn) started = true;
   } catch (e) {
-    if (e instanceof NotAvailable) return unavailable();
+    if (myTurn !== turn) return;
+    if (e instanceof NotAvailable) return picked ? next(true) : unavailable();
     $("loading").hidden = true;
     show("broken");
   }
@@ -265,7 +340,7 @@ video.addEventListener("pause", () => {
 });
 video.addEventListener("waiting", () => { $("loading").hidden = false; });
 video.addEventListener("volumechange", () => { $("sound").hidden = !video.muted; });
-video.addEventListener("ended", () => show("end"));
+video.addEventListener("ended", () => { if (video.ended) show("end"); });  // not one from before Next
 video.addEventListener("click", () => {
   if (video.muted) video.muted = false;
   else if (video.paused) play();
@@ -286,9 +361,21 @@ $("try-again").addEventListener("click", () => {
   playWhenFresh = true;
   act(recovery.retry());
 });
+for (const b of document.querySelectorAll(".next")) b.addEventListener("click", () => next());
+addEventListener("keydown", (e) => { if (e.key === "ArrowDown" && !e.repeat) next(); });
+// A swipe up is how every app of short videos moves on.
+let touchY = null;
+addEventListener("touchstart", (e) => { touchY = e.touches.length === 1 ? e.touches[0].clientY : null; }, { passive: true });
+addEventListener("touchend", (e) => {
+  if (touchY !== null && touchY - e.changedTouches[0].clientY > 70) next();
+  touchY = null;
+}, { passive: true });
+addEventListener("popstate", openAddress);
 $("send-back").addEventListener("click", async () => {
   // The same link, from this phone's own share sheet: to send it on, or back.
   const url = shareLink(location.origin, location.pathname, code);
+  const myTurn = turn;
+  const say = (text) => { if (myTurn === turn) note(text); };
   if (navigator.share) {
     try {
       await navigator.share({ url });
@@ -300,11 +387,10 @@ $("send-back").addEventListener("click", async () => {
   }
   try {
     await navigator.clipboard.writeText(url);
-    note("Link copied");
+    say("Link copied");
   } catch {
-    note(url);
+    say(url);
   }
 });
 
-$("sound").hidden = !video.muted;
-start();
+openAddress();

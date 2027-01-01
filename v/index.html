@@ -24,6 +24,14 @@
 <meta property="og:image:height" content="320">
 <meta property="og:image:alt" content="Bameow Club's logo, a tabby cat">
 <link rel="icon" href="../avatar.png">
+<!-- What player.js will ask for, asked for now: on a phone's connection each step it had to wait for
+     is time before the video plays. head.test.js keeps these in step with it. -->
+<link rel="preconnect" href="https://qpjvzccnmshipudqekru.supabase.co" crossorigin>
+<link rel="modulepreload" href="config.js">
+<link rel="modulepreload" href="freshness.js">
+<link rel="modulepreload" href="link.js">
+<link rel="modulepreload" href="picks.js">
+<link rel="modulepreload" href="recovery.js">
 <link rel="stylesheet" href="player.css">
 <script type="module" src="player.js"></script>
 </head>
@@ -47,9 +55,10 @@
   </section>
 
   <section id="end" class="panel" hidden>
-    <p class="panel-title">Want more like this?</p>
-    <a class="button primary get-app" href="https://bameow.github.io/">Get the app</a>
-    <button id="send-back" class="button" type="button">Send one back</button>
+    <p class="panel-title" id="end-title">Another one?</p>
+    <button class="button primary next" type="button" hidden>Next video</button>
+    <button id="send-back" class="button" type="button">Send to a friend</button>
+    <a class="button get-app" href="https://bameow.github.io/">Get the app</a>
     <button id="again" class="button ghost" type="button">Watch again</button>
     <p id="copied" class="note" role="status" hidden></p>
   </section>
@@ -57,13 +66,16 @@
   <section id="unavailable" class="panel" hidden>
     <p class="panel-title">This video isn't available</p>
     <p class="panel-text">It may have been taken down, or the link isn't complete.</p>
-    <a class="button primary get-app" href="https://bameow.github.io/">Get the app</a>
+    <button class="button primary next" type="button" hidden>Watch another one</button>
+    <a class="button get-app" href="https://bameow.github.io/">Get the app</a>
   </section>
 
   <section id="broken" class="panel" hidden>
     <p class="panel-title">This video won't play right now.</p>
     <button id="try-again" class="button primary" type="button">Try again</button>
   </section>
+
+  <button class="next next-pill" type="button" hidden>Next</button>
 </main>
 </body>
 </html>

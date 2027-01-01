@@ -13,13 +13,24 @@
 //   again) isn't playing. A second failure before then gives up: "This video won't play
 //   right now", with Try again.
 // - A minute before a URL expires, a fresh one replaces it. If asking for it fails, the
-//   URL in hand plays on until it lapses, and it asks again 10 s later.
+//   URL in hand plays on until it lapses, and it asks again 10 s later. When it expires goes by
+//   how long ago it was asked for (lapsesAt), never by the server's time against the viewer's
+//   clock: on a phone 14 minutes fast every URL looked expired as it came, and the video was
+//   loaded again every second.
 
 export const STALL_MS = 10_000;
 export const RENEW_LEAD_MS = 60_000;
 export const RENEW_RETRY_MS = 10_000;
+/** How long playback_url signs a URL for (R14). Made shorter there, it must be here first. */
+export const URL_LIFE_MS = 15 * 60_000;
 /** A bigger jump of the video's time is a seek, not playing (timeupdate comes ~4 times a second). */
 export const MAX_STEP_S = 3;
+
+/** When a URL asked for at `askedMs` lapses, by the clock that `askedMs` was read from. A little
+ *  early, never late: the server signed it after it was asked. */
+export function lapsesAt(askedMs) {
+  return askedMs + URL_LIFE_MS;
+}
 
 export class Recovery {
   constructor({ stallMs = STALL_MS, renewLeadMs = RENEW_LEAD_MS, renewRetryMs = RENEW_RETRY_MS } = {}) {

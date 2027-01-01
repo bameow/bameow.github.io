@@ -3,8 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bameow Club</title>
-<meta name="description" content="Bam the cat and Biscuit the dog, and their very small dramas.">
+<title>Bameow Club: Short, Kind Cat and Dog Videos</title>
+<meta name="description" content="Bameow Club is a free iPhone app with short, kind videos of cats and dogs, and no sign-up to watch. Meet Bam the cat and Biscuit the dog.">
+<link rel="canonical" href="https://bameow.github.io/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bameow Club">
+<meta property="og:title" content="Bameow Club: Short, Kind Cat and Dog Videos">
+<meta property="og:description" content="Bameow Club is a free iPhone app with short, kind videos of cats and dogs, and no sign-up to watch. Meet Bam the cat and Biscuit the dog.">
+<meta property="og:url" content="https://bameow.github.io/">
+<meta property="og:image" content="https://bameow.github.io/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Bam, a small brown tabby cat, and Biscuit, an old golden retriever, both smiling">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#1A120D">
 <meta name="apple-itunes-app" content="app-id=6846309907">
 <link rel="icon" href="avatar.png">
@@ -29,20 +40,37 @@
     display: block; padding: 15px 20px; border-radius: 999px; background: var(--coral);
     color: var(--night); font-weight: 800; text-decoration: none;
   }
-  .links a:hover, .links a:focus-visible { background: var(--sun); }
+  .links a.quiet { background: #2C1F18; color: var(--cream); box-shadow: inset 0 0 0 1px #4A382C; font-weight: 700; }
+  .links a:hover, .links a:focus-visible { background: var(--sun); color: var(--night); }
+  .about { max-width: 420px; margin: 0 auto 24px; }
   .small { font-size: 15px; color: var(--muted); margin: 6px 0; }
   .small a { color: var(--cream); }
 </style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {"@type": "Organization", "@id": "https://bameow.github.io/#org", "name": "Bameow Club", "url": "https://bameow.github.io/",
+     "logo": "https://bameow.github.io/avatar.png",
+     "sameAs": ["https://www.youtube.com/@bameowclub", "https://www.tiktok.com/@bameowclub", "https://apps.apple.com/app/id6846309907"]},
+    {"@type": "MobileApplication", "name": "Bameow Club", "operatingSystem": "iOS", "applicationCategory": "EntertainmentApplication",
+     "description": "Short, kind videos of cats and dogs.", "url": "https://apps.apple.com/app/id6846309907",
+     "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@id": "https://bameow.github.io/#org"}}
+  ]
+}
+</script>
 </head>
 <body>
 <main>
   <h1><img src="wordmark.png" width="880" height="127" alt="Bameow Club"></h1>
   <p class="tagline">Bam the cat &amp; Biscuit the dog. Very small dramas.</p>
   <div class="spot"><img class="cast" src="cast.png" width="900" height="628" alt="Bam, a small brown tabby cat, and Biscuit, an old golden retriever, both smiling"></div>
+  <p class="about">Short, funny videos of cats with very human problems, dubbed in English. Watch some here, or hundreds in the free iPhone app. No account needed. Most are made with AI, and they say so.</p>
   <nav class="links" aria-label="Watch">
-    <a href="https://apps.apple.com/app/id6846309907">Get the iPhone app</a>
-    <a href="https://www.youtube.com/@bameowclub">Watch on YouTube</a>
-    <a href="https://www.tiktok.com/@bameowclub">Watch on TikTok</a>
+    <a href="v/">Watch now, right here</a>
+    <a class="quiet" href="https://apps.apple.com/app/id6846309907">Get the iPhone app</a>
+    <a class="quiet" href="https://www.youtube.com/@bameowclub">Watch on YouTube</a>
+    <a class="quiet" href="https://www.tiktok.com/@bameowclub">Watch on TikTok</a>
   </nav>
   <p class="small">Bam is based on Bambi, the founder's cat, who started all this.</p>
   <p class="small">Contact: <a href="mailto:support@ralabs.co">support@ralabs.co</a></p>
