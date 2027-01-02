@@ -37,7 +37,7 @@
 </head>
 <body>
 <main id="app">
-  <video id="video" playsinline muted preload="auto"></video>
+  <video id="video" aria-labelledby="title" playsinline muted preload="auto"></video>
 
   <header class="top">
     <a class="brand" id="brand" href="https://bameow.github.io/"><img src="../wordmark.png" alt="Bameow Club" width="148" height="21"></a>
@@ -45,6 +45,7 @@
 
   <button id="sound" class="pill" type="button" hidden>Tap for sound</button>
   <button id="play" class="big-play" type="button" aria-label="Play" hidden></button>
+  <button id="pause" class="pause" type="button" hidden>Pause</button>
   <p id="loading" class="loading" role="status">Loading…</p>
 
   <section id="info" class="info" hidden>

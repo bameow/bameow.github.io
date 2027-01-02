@@ -36,9 +36,14 @@ export function retryable(load) {
   }));
 }
 
-/** Where "Get the app" goes: the phone's store once its link is set, else the home page.
+// The stores have the app in the US only: anywhere else its page is a 404 (seen 2027-01-02 for Canada, Mexico, the UK, Germany and Japan).
+const US_ZONE = /^(America\/(New_York|Detroit|Chicago|Menominee|Denver|Boise|Phoenix|Los_Angeles|Anchorage|Juneau|Sitka|Metlakatla|Yakutat|Nome|Adak|Louisville|Fort_Wayne|Indianapolis|Puerto_Rico|(Indiana|Kentucky|North_Dakota)\/.+)|Pacific\/Honolulu|US\/.+)$/;
+
+/** Where "Get the app" goes: the phone's store once its link is set, else the home page, which is also
+ *  the answer where the phone's own time zone is outside the US. The zone is read here and sent nowhere.
  *  Safari on an iPad says it's a Mac; only the iPad has touch. */
-export function appLink(config, userAgent, touchPoints = 0) {
+export function appLink(config, userAgent, touchPoints = 0, timeZone = "") {
+  if (timeZone && !US_ZONE.test(timeZone)) return config.homeUrl;
   const apple = /iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && touchPoints > 1);
   if (apple && config.appStoreUrl) return config.appStoreUrl;
   if (/Android/.test(userAgent) && config.playStoreUrl) return config.playStoreUrl;

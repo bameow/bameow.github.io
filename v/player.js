@@ -8,18 +8,27 @@
 // When a video ends, or before, Next plays one of our own picks (picks.js) in the same <video>:
 // a browser that let this one play with sound goes on doing so, and a new page would start muted.
 // Each video is a turn. An answer that comes back after the page has moved on is dropped.
+//
+// A clip's own page (site/ai-cat-drama/<name>/, R54) is this player with the clip's words under it:
+// <body class="clip" data-code="…">. Next goes on from there as it does here, under this player's
+// address, and the class comes off so that the words go with their clip; Back brings both.
 import config from "./config.js";
 import { CHECK_EVERY_MS, Freshness } from "./freshness.js";
 import { appLink, isCrawler, retryable, shareLink, thumbnailUrl } from "./link.js";
-import { clipOf, firstCode, nextPick, START } from "./picks.js";
+// Whole, not by name: just after a publish it can be the one from before, which has no pageOf.
+import * as picks from "./picks.js";
 import { lapsesAt, Recovery } from "./recovery.js";
 
 const $ = (id) => document.getElementById(id);
 const video = $("video");
 const nativeHls = video.canPlayType("application/vnd.apple.mpegurl") !== "";
+const PLAYER = new URL("./", import.meta.url).pathname;  // /v/, whichever page this runs on
+// A clip's own page: what it opens, where, and what it came with. All null or unused on /v/.
+const own = { code: document.body.dataset.code ?? null, path: location.pathname, poster: video.poster, title: document.title };
 
 let turn = 0;           // which video the page is on, counted from 1
 let code = null;        // its share code
+let onOwn = false;      // it's the clip whose own page this is, with its words showing
 let picked = false;     // it's ours to choose: if it's gone, play the next one instead
 const crawler = isCrawler(navigator.userAgent);
 const seen = new Set(); // the clips this page has shown, by our picks' codes
@@ -63,7 +72,7 @@ async function ask(open) {
 // hls.js, loaded only where it's needed; a download that failed is tried again.
 const loadHls = retryable(() => new Promise((resolve, reject) => {
   const script = document.createElement("script");
-  script.src = "vendor/hls.light.min.js";
+  script.src = `${PLAYER}vendor/hls.light.min.js`;
   script.onload = () => (window.Hls?.isSupported() ? resolve(window.Hls) : reject(new Error("no HLS here")));
   script.onerror = () => {
     script.remove();
@@ -106,7 +115,7 @@ async function attach(answer, asked, position, resume) {
 function play() {
   const myTurn = turn;
   video.play().then(
-    () => { $("play").hidden = true; },
+    () => swap($("play"), $("pause")),
     (e) => {  // autoplay refused (Low Power Mode, say): a tap starts it; not once it has given up
       if (myTurn !== turn) return;
       if (e.name === "NotAllowedError" && !video.muted) {  // only the sound is refused: silent beats stopped
@@ -172,6 +181,7 @@ setInterval(() => {
 
 function show(panel) {
   for (const id of ["end", "unavailable", "broken"]) $(id).hidden = id !== panel;
+  $("sound").hidden = panel !== null || !video.muted;  // a small phone's panel doesn't cover it
 }
 
 /** Take the video off the page. */
@@ -184,12 +194,20 @@ function clear() {
   video.load();
 }
 
+/** With the clip's words under it, or the player alone. */
+function showOwn(yes) {
+  onOwn = yes;
+  document.body.classList.toggle("clip", yes);
+}
+
 function unavailable() {
   clear();
+  showOwn(false);  // taken down, and the page not yet: its words and picture go too
   $("loading").hidden = true;
   $("info").hidden = true;
   $("sound").hidden = true;
   $("play").hidden = true;
+  swap($("pause"), null);
   show("unavailable");
 }
 
@@ -258,8 +276,10 @@ function open(newCode, ours = false) {
   turn += 1;
   code = newCode;
   picked = ours;
-  if (code) seen.add(clipOf(code));
+  if (code) seen.add(picks.clipOf(code));
   clear();
+  showOwn(own.code !== null && location.pathname === own.path);
+  if (onOwn) video.poster = own.poster;
   recovery = new Recovery();
   gen = 0;
   currentUrl = null;
@@ -271,9 +291,10 @@ function open(newCode, ours = false) {
   drawPhoto();
   $("info").hidden = true;
   $("play").hidden = true;
+  swap($("pause"), null);
   $("copied").hidden = true;
   $("sound").hidden = !video.muted;
-  const more = nextPick(seen) !== null;
+  const more = picks.nextPick(seen) !== null;
   for (const b of document.querySelectorAll(".next")) b.hidden = !more;
   // Just after a publish this script can meet the page from before, which has no title there.
   const ending = $("end-title");
@@ -284,15 +305,18 @@ function open(newCode, ours = false) {
 /** The next of our picks, under an address of its own, so Back and Send mean the one on screen.
  *  `instead`: of one that turned out to be gone, which then leaves no step behind. */
 function next(instead = false) {
-  const pick = nextPick(seen);
+  const pick = picks.nextPick(seen);
   if (pick === null) return instead ? unavailable() : undefined;
-  history[instead ? "replaceState" : "pushState"](null, "", `?id=${pick}`);
+  history[instead ? "replaceState" : "pushState"](null, "", `${PLAYER}?id=${pick}`);
   open(pick, true);
 }
 
-/** What the address asks for: the link's video, or our opener where it names none. */
+/** What the address asks for: this page's own clip, the link's video, or our opener where it names none. */
 function openAddress() {
-  open(firstCode(location.search, START), !new URLSearchParams(location.search).has("id"));
+  // Next, a reload, then Back: this is the player's page, at the address of a clip's own. Fetch that one.
+  if (location.pathname !== own.path && location.pathname !== PLAYER) return location.reload();
+  if (own.code !== null && location.pathname === own.path) return open(own.code);
+  open(picks.firstCode(location.search, picks.START), !new URLSearchParams(location.search).has("id"));
 }
 
 async function start() {
@@ -316,7 +340,8 @@ async function start() {
     }
     $("ai").hidden = !answer.ai_made;
     $("info").hidden = false;
-    video.poster = thumbnailUrl(answer.url) ?? "";
+    if (!onOwn) video.poster = thumbnailUrl(answer.url) ?? "";
+    document.title = onOwn ? own.title : `${answer.title} | Bameow Club`;
     await attach(answer, asked, 0, true);
     if (myTurn === turn) started = true;
   } catch (e) {
@@ -327,17 +352,32 @@ async function start() {
   }
 }
 
-const app = appLink(config, navigator.userAgent, navigator.maxTouchPoints);
-for (const a of document.querySelectorAll(".get-app")) a.href = app;
+const app = appLink(config, navigator.userAgent, navigator.maxTouchPoints, Intl.DateTimeFormat().resolvedOptions().timeZone);
+for (const a of document.querySelectorAll(".get-app")) {
+  a.href = app;
+  if (app === config.homeUrl) {  // no app for this phone, here: say what there is
+    a.href = `${config.homeUrl}ai-cat-drama/`;
+    a.textContent = "See all our videos";
+  }
+}
 // Only where this phone has the app to get. Not by its id: just after a publish this script can meet
 // the page from before, which has none.
 for (const a of document.querySelectorAll(".more")) a.hidden = app === config.homeUrl;
 $("brand").href = config.homeUrl;
 
-video.addEventListener("playing", () => { $("loading").hidden = true; $("play").hidden = true; });
+/** Swap one button for the other, which takes the keyboard's place if the first had it. */
+function swap(from, to) {
+  const held = from && document.activeElement === from;
+  if (from) from.hidden = true;
+  if (to) to.hidden = false;
+  if (held) to?.focus({ preventScroll: true });
+}
+
+video.addEventListener("playing", () => { $("loading").hidden = true; swap($("play"), $("pause")); });
 // Paused by a tap (not at the end, and not given up): the play button says so.
 video.addEventListener("pause", () => {
-  if (started && !video.ended && $("broken").hidden) $("play").hidden = false;
+  if (started && !video.ended && $("broken").hidden) swap($("pause"), $("play"));
+  else swap($("pause"), null);
 });
 video.addEventListener("waiting", () => { $("loading").hidden = false; });
 video.addEventListener("volumechange", () => { $("sound").hidden = !video.muted; });
@@ -349,7 +389,8 @@ video.addEventListener("click", () => {
 });
 
 $("sound").addEventListener("click", () => { video.muted = false; });
-$("play").addEventListener("click", () => { $("play").hidden = true; play(); });
+$("play").addEventListener("click", () => play());
+$("pause")?.addEventListener("click", () => video.pause());  // the page from before has none
 $("again").addEventListener("click", () => {
   show(null);
   recovery.restart();
@@ -363,18 +404,20 @@ $("try-again").addEventListener("click", () => {
   act(recovery.retry());
 });
 for (const b of document.querySelectorAll(".next")) b.addEventListener("click", () => next());
-addEventListener("keydown", (e) => { if (e.key === "ArrowDown" && !e.repeat) next(); });
-// A swipe up is how every app of short videos moves on.
+addEventListener("keydown", (e) => { if (e.key === "ArrowDown" && !e.repeat && !onOwn) next(); });
+// A swipe up is how every app of short videos moves on. Over a clip's words, both are for reading.
 let touchY = null;
 addEventListener("touchstart", (e) => { touchY = e.touches.length === 1 ? e.touches[0].clientY : null; }, { passive: true });
 addEventListener("touchend", (e) => {
-  if (touchY !== null && touchY - e.changedTouches[0].clientY > 70) next();
+  if (!onOwn && touchY !== null && touchY - e.changedTouches[0].clientY > 70) next();
   touchY = null;
 }, { passive: true });
 addEventListener("popstate", openAddress);
 $("send-back").addEventListener("click", async () => {
-  // The same link, from this phone's own share sheet: to send it on, or back.
-  const url = shareLink(location.origin, location.pathname, code);
+  // From this phone's own share sheet, to send it on, or back: one of ours goes by its own page, which
+  // shows its picture in a chat (R54), and anyone else's by the same link (decision 49).
+  const page = picks.pageOf?.(code);
+  const url = page ? location.origin + page : shareLink(location.origin, location.pathname, code);
   const myTurn = turn;
   const say = (text) => { if (myTurn === turn) note(text); };
   if (navigator.share) {

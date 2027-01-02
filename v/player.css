@@ -9,7 +9,7 @@ html, body { margin: 0; height: 100%; background: var(--night); color: var(--cre
 body { font: 17px/1.4 ui-rounded, "SF Pro Rounded", "Avenir Next", -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
 
-main { position: fixed; inset: 0; overflow: hidden; }
+#app { position: fixed; inset: 0; overflow: hidden; }
 video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
 
 .top {
@@ -51,6 +51,13 @@ video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: con
   content: ""; position: absolute; top: 50%; left: 50%; margin: -16px 0 0 -9px;
   border-style: solid; border-width: 16px 0 16px 28px; border-color: transparent transparent transparent var(--night);
 }
+/* A tap on the video pauses it. This is for a keyboard or a screen reader, so it's only seen with the focus on it. */
+.pause {
+  position: absolute; left: 12px; top: calc(env(safe-area-inset-top) + 56px); padding: 10px 18px; border: 0; border-radius: 999px;
+  font: inherit; font-weight: 700; background: var(--cream); color: var(--night);
+}
+.pause:not(:focus-visible) { opacity: 0; pointer-events: none; }
+a:focus-visible, button:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
 /* Within a thumb's reach, beside the words and not over them. */
 .next-pill {
   position: absolute; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 20px);
